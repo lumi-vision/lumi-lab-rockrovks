@@ -3,7 +3,7 @@
 
 """Single-video PSE inspection, CSV export, and time-series visualization (`runvd.py`).
 
-Uses the `vdcorefs` package to evaluate a single video against the 7 structured PSE hazard
+Uses the `vdcoreps` package to evaluate a single video against the 7 structured PSE hazard
 categories and 4 parallel continuous risk metrics, printing a detailed console summary and
 optionally saving per-frame/interval CSVs and a 3-panel `.png` diagnostic plot.
 """
@@ -33,7 +33,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from vdcorefs import (
+from vdcoreps import (
     ALL_HAZARD_LABELS,
     PSEConfig,
     VideoAnalysisResult,
@@ -224,7 +224,14 @@ def run_single_video(
     """Analyze one video, print structured tables, and optionally save CSVs and PNG plot."""
     in_video = _validate_user_path(video_path, "입력 영상(DEFAULT_VIDEO_PATH / video)")
     t0 = time.perf_counter()
-    res = analyze_video(in_video, viewing=viewing, pse=pse, device=device)
+    res = analyze_video(
+        in_video,
+        viewing=viewing,
+        pse=pse,
+        device=device,
+        collect_physical_stats=False,
+        collect_masks=False,
+    )
     elapsed = time.perf_counter() - t0
 
     spec_df = build_spec_summary_df(res)

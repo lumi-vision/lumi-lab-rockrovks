@@ -28,8 +28,8 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from vdcorefs.config import PSEConfig, ViewingGeometry
-from vdcorefs.spatial import (
+from .config import PSEConfig, PartialMaskConfig, ViewingGeometry
+from .spatial import (
     StaticPatternDetector,
     evaluate_1d_closed_dual,
     evaluate_1d_open_dual,
@@ -37,8 +37,6 @@ from vdcorefs.spatial import (
     filter_static_pattern_runs,
     separable_max_min_2d,
 )
-
-from .config import PartialMaskConfig
 
 
 def morphological_close_2d(mask_2d: torch.Tensor, radius: int) -> torch.Tensor:

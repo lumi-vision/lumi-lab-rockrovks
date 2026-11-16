@@ -1,4 +1,4 @@
-"""Static spatial pattern detection (linear, radial, concentric, and 2D FFT fallback)."""
+"""Base static spatial pattern detection engine for `vdcoreps` (`spatial.py`)."""
 
 from __future__ import annotations
 

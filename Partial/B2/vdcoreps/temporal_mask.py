@@ -18,8 +18,8 @@ from typing import Sequence
 import numpy as np
 import torch
 
-from vdcorefs.config import FPSWindowSpec, PSEConfig, TransitionEvent
-from vdcorefs.temporal import (
+from .config import FPSWindowSpec, PSEConfig, TransitionEvent
+from .temporal import (
     TemporalTransitionEngine,
     _AlternatingChannelState,
     _SyncMaskItem,

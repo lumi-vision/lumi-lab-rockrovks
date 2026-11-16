@@ -3,7 +3,7 @@
 """Unified CLI & 5-Panel Comparison Plot Runner for LUMI B2 Partial + Separated Red-Channel Dimming (`run_partial_1112.py`).
 
 Supports all three B2 scheduling modes (`base`, `hold`, `safe`, or `all` to run all three)
-on top of `vdcoreps`, `vdcorefs`, and `partial_coreops_1112.py`:
+on top of standalone `vdcoreps` and `partial_coreops_1112.py`:
   - Default paths are set to `"경로를 입력하세요!"` (never hardcoded).
   - Default execution mode is `"base"` (`--mode base | hold | safe | all`), default red mode `"hybrid"`.
   - Saves original-resolution partially dimmed `.mp4` video (with top-left Korean hazard stroke caption):
@@ -40,8 +40,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-import vdcorefs
 from vdcoreps import (
+    DetectorCache,
     PSEConfig,
     PartialDetectorCache,
     PartialMaskConfig,
@@ -577,7 +577,7 @@ def run_partial_dimming(
         feather_angle_deg=feather_angle_deg,
     ).to_mask_config()
     p_cache: PartialDetectorCache = {}
-    v_cache: vdcorefs.DetectorCache = {}
+    v_cache: DetectorCache = p_cache
 
     print("=" * 96)
     print("[LUMI B2 부분 감광+적색 분리 보정 실행 (1112, vdcoreps + risk_calibrated 비례 + 적색 전용 마스크)]")

@@ -17,7 +17,7 @@ import numpy as np
 import pandas as pd
 import torch
 
-from vdcorefs.config import (
+from .config import (
     ALL_HAZARD_LABELS,
     FPSWindowSpec,
     IntervalRecord,
@@ -30,28 +30,11 @@ from vdcorefs.config import (
     LABEL_SCENE_TRANSITION,
     LABEL_STATIC_PATTERN,
     PSEConfig,
-    ViewingConfig,
-)
-from vdcorefs.metrics import (
-    NomuraTemporalFilter,
-    PixelDiagnosticTracker,
-    compute_ppr_and_calibrated_series,
-    compute_vfm_weibull_series,
-)
-from vdcorefs.photometry import PhotometricConverter, resolve_device
-from vdcorefs.pipeline import _resize_for_analysis, mask_to_spans
-from vdcorefs.spatial import filter_static_pattern_runs
-from vdcorefs.temporal import (
-    build_flash_boolean_mask,
-    build_iris_extended_mask,
-    merge_ultrafast_transitions,
-    trailing_1s_event_stats,
-)
-
-from .config import (
     PackedHazardBuffers,
     PartialMaskConfig,
     PartialVideoAnalysisResult,
+    ViewingConfig,
+    mask_to_spans,
 )
 from .mask_ops import (
     build_soft_weight_masks_u8,
@@ -61,7 +44,21 @@ from .mask_ops import (
     temporal_sliding_or_packed,
     unpack_bool_masks_3d,
 )
+from .metrics import (
+    NomuraTemporalFilter,
+    PixelDiagnosticTracker,
+    compute_ppr_and_calibrated_series,
+    compute_vfm_weibull_series,
+)
+from .photometry import PhotometricConverter, resolve_device
+from .spatial import filter_static_pattern_runs
 from .spatial_mask import PartialStaticPatternDetector
+from .temporal import (
+    build_flash_boolean_mask,
+    build_iris_extended_mask,
+    merge_ultrafast_transitions,
+    trailing_1s_event_stats,
+)
 from .temporal_mask import (
     PartialTemporalTransitionEngine,
     RedPixelReversalTracker,
@@ -69,6 +66,16 @@ from .temporal_mask import (
     forward_window_or_packed,
     merge_ultrafast_transitions_with_masks,
 )
+
+
+def _resize_for_analysis(bgr: np.ndarray, max_width: int) -> np.ndarray:
+    h, w = bgr.shape[:2]
+    if max_width <= 0 or w <= max_width:
+        return bgr
+    scale = max_width / float(w)
+    new_w = max_width
+    new_h = max(2, int(round(h * scale)))
+    return cv2.resize(bgr, (new_w, new_h), interpolation=cv2.INTER_AREA)
 
 PartialDetectorCache = dict[
     tuple[object, ...], tuple[PhotometricConverter, PartialStaticPatternDetector]

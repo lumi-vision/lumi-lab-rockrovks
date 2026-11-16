@@ -1,31 +1,6 @@
-"""LUMI Partial-Screen Photosensitive Epilepsy (PSE) Detection & Mask Core Package (`vdcoreps`).
-
-Implements Structure B on top of `vdcorefs`:
-  - Re-exports unchanged PSE quantitative configurations, photometric converters, and continuous
-    risk metrics from `vdcorefs` so binary 7-category hazard verdicts and 4 risk metrics remain
-    100% identical.
-  - Provides pixel-level hazard localization across temporal luminance flashes, saturated-red
-    flashes, and static spatial patterns (`Close(M_contrast) U M_shell U M_wave`), integrated
-    with `+-0.25s` temporal max-pooling, `0.20s` cosine boundary smoothing, and one-sided
-    outward spatial feathering (`W_t == 1.0` strictly preserved on core hazard pixels).
-"""
+"""LUMI Standalone Partial-Screen Photosensitive Epilepsy (PSE) Detection & Mask Core Package (`vdcoreps`)."""
 
 from __future__ import annotations
-
-from pathlib import Path as _Path
-import sys as _sys
-
-_PKG_PARENT = str(_Path(__file__).resolve().parent.parent)
-if _PKG_PARENT not in _sys.path:
-    _sys.path.insert(0, _PKG_PARENT)
-
-from vdcorefs.metrics import (
-    NomuraTemporalFilter,
-    PixelDiagnosticTracker,
-    compute_ppr_and_calibrated_series,
-    compute_vfm_weibull_series,
-)
-from vdcorefs.photometry import PhotometricConverter, resolve_device
 
 from .config import (
     ALL_HAZARD_LABELS,
@@ -49,7 +24,15 @@ from .config import (
     ViewingConfig,
     ViewingGeometry,
     ViewingProfile,
+    mask_to_spans,
 )
+from .metrics import (
+    NomuraTemporalFilter,
+    PixelDiagnosticTracker,
+    compute_ppr_and_calibrated_series,
+    compute_vfm_weibull_series,
+)
+from .photometry import PhotometricConverter, resolve_device
 from .caption_ops import (
     CachedCaptionSprite,
     DEFAULT_CAPTION_HEIGHT_RATIO,
@@ -83,8 +66,8 @@ from .pipeline import (
     analyze_frames,
     analyze_video,
     evaluate_video_pse_risk,
-    mask_to_spans,
 )
+from .spatial import StaticPatternDetector
 from .spatial_mask import (
     PartialStaticPatternDetector,
     extract_hysteresis_extrema_1d,
@@ -93,6 +76,7 @@ from .spatial_mask import (
     morphological_close_2d,
     separable_max_min_2d,
 )
+from .temporal import TemporalTransitionEngine
 from .temporal_mask import (
     PartialTemporalTransitionEngine,
     build_flash_boolean_mask,
@@ -101,7 +85,7 @@ from .temporal_mask import (
     trailing_1s_event_stats,
 )
 
-# Alias matching `vdcorefs.DetectorCache` naming convention for downstream convenience
+# Alias matching `DetectorCache` naming convention for downstream convenience
 DetectorCache = PartialDetectorCache
 
 __all__ = [
@@ -132,11 +116,13 @@ __all__ = [
     "resolve_device",
     "PhotometricConverter",
     # Temporal & spatial localization engines
+    "TemporalTransitionEngine",
     "PartialTemporalTransitionEngine",
     "merge_ultrafast_transitions",
     "build_flash_boolean_mask",
     "trailing_1s_event_stats",
     "build_iris_extended_mask",
+    "StaticPatternDetector",
     "PartialStaticPatternDetector",
     "find_regular_open_runs_1d",
     "morphological_close_2d",

@@ -1,7 +1,7 @@
 """LUMI B2 Partial-Screen Risk-Proportional + Separated Red-Channel Dimming Core Engine (`partial_coreops_1112.py`).
 
 Extends `B2/fullscreen/fullscreen_coreops_1112.py` to partial-screen spatiotemporal mitigation on top of
-`vdcoreps` (Structure B) and `vdcorefs` verification:
+standalone `vdcoreps` (Structure B):
   - 2-Mask channel-separated linear-light transformation (`1-b`):
       `M_GB(t, y, x) = 1.0 - W_t(y, x) * (1.0 - alpha_t)`
       `M_R(t, y, x)  = M_GB(t, y, x) * (1.0 - W_{R,t}(y, x) * (1.0 - beta_{R,t}))`
@@ -17,7 +17,7 @@ Extends `B2/fullscreen/fullscreen_coreops_1112.py` to partial-screen spatiotempo
   - Pure B2 proportional default (`2-a`, `enforce_zero_residual=False` by default, with optional
     closed-loop reinforcement ready when `enforce_zero_residual=True`).
   - Top-left Korean outline-stroke hazard caption (`[위험 감지] ...`) rendered strictly onto the
-    saved `.mp4` stream while verifying pure dimmed frames in `vdcorefs` (`4-a`).
+    saved `.mp4` stream while verifying pure dimmed frames in `vdcoreps` (`4-a`).
 """
 
 from __future__ import annotations
@@ -36,11 +36,11 @@ _THIS_DIR = Path(__file__).resolve().parent
 if str(_THIS_DIR) not in sys.path:
     sys.path.insert(0, str(_THIS_DIR))
 
-import vdcorefs
 from vdcoreps import (
     CachedCaptionSprite,
     DEFAULT_CAPTION_HEIGHT_RATIO,
     DEFAULT_CAPTION_SCALE,
+    DetectorCache,
     LABEL_RED_EXTENDED,
     LABEL_RED_FLASH,
     PSEConfig,
@@ -600,7 +600,7 @@ def dim_video_partial_b2(
     pse: PSEConfig | None = None,
     device: str | torch.device | None = None,
     partial_cache: PartialDetectorCache | None = None,
-    verify_cache: vdcorefs.DetectorCache | None = None,
+    verify_cache: DetectorCache | None = None,
     pass1_result: PartialVideoAnalysisResult | None = None,
 ) -> B2PartialDimmingResult:
     """Run 2-Pass B2 partial-screen channel-separated dimming at original resolution with verification."""
@@ -742,22 +742,7 @@ def dim_video_partial_b2(
                     yield idx, t_ms, dim_bgr
                     idx += 1
 
-            if cfg.enhanced_spatial_pattern:
-                return analyze_partial_frame_stream(
-                    frame_iter=_dimmed_stream(),
-                    fps=fps,
-                    orig_width=orig_w,
-                    orig_height=orig_h,
-                    video_name=str(out_path),
-                    viewing=view_cfg,
-                    pse=pse_cfg,
-                    mask_config=mask_cfg,
-                    device=device,
-                    collect_physical_stats=True,
-                    collect_masks=False,
-                    detector_cache=p_cache,
-                )
-            return vdcorefs.analyze_frame_stream(
+            return analyze_partial_frame_stream(
                 frame_iter=_dimmed_stream(),
                 fps=fps,
                 orig_width=orig_w,
@@ -765,9 +750,11 @@ def dim_video_partial_b2(
                 video_name=str(out_path),
                 viewing=view_cfg,
                 pse=pse_cfg,
+                mask_config=mask_cfg,
                 device=device,
                 collect_physical_stats=True,
-                detector_cache=v_cache,
+                collect_masks=False,
+                detector_cache=v_cache if verify_cache is not None else p_cache,
             )
         finally:
             cap.release()

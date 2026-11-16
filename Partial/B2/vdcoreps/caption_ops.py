@@ -20,8 +20,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from vdcorefs.config import ALL_HAZARD_LABELS, VideoAnalysisResult
-from vdcorefs.pipeline import mask_to_spans
+from .config import ALL_HAZARD_LABELS, VideoAnalysisResult, mask_to_spans
 
 DEFAULT_CAPTION_PREFIX: str = "[위험 감지] "
 DEFAULT_CAPTION_JOINER: str = " · "

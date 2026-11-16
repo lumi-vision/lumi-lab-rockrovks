@@ -10,7 +10,7 @@
 """Batch dataset PSE auto-labeling builder (`dsbuilder.py`).
 
 Scans an input video folder in natural filename order,
-reuses resolution-keyed `vdcorefs` detector caches across videos, and writes:
+reuses resolution-keyed `vdcoreps` detector caches across videos, and writes:
   1. `pse_video_summary.csv`    : One row per video with binary label, active categories,
                                   interval summaries, and peak values of the 4 risk metrics.
   2. `pse_interval_details.csv` : One row per detected hazard interval (plus 1 safe row
@@ -39,7 +39,7 @@ if str(_THIS_DIR) not in sys.path:
 import numpy as np
 import pandas as pd
 
-from vdcorefs import (
+from vdcoreps import (
     DetectorCache,
     LABEL_SAFE,
     PSEConfig,
@@ -242,6 +242,8 @@ def build_dataset(
             viewing=view_cfg,
             pse=pse_cfg,
             device=device,
+            collect_physical_stats=False,
+            collect_masks=False,
             detector_cache=cache,
         )
         dt = time.perf_counter() - t0

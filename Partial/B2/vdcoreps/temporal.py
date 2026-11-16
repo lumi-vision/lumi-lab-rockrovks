@@ -1,4 +1,4 @@
-"""Temporal opposing-transition state machine, HFR provisions, and flash/extended masks."""
+"""Temporal opposing-transition state machine, HFR provisions, and flash/extended masks (`vdcoreps`)."""
 
 from __future__ import annotations
 
@@ -341,10 +341,7 @@ def merge_ultrafast_transitions(
     events: Sequence[TransitionEvent],
     merge_ms: float = 15.0,
 ) -> list[TransitionEvent]:
-    """Collapse >=65 Hz (same-polarity spacing <= 15 ms) oscillation bursts into 1 flash pair.
-
-    Preserves strict opposing polarity alternation across the entire event sequence.
-    """
+    """Collapse >=65 Hz (same-polarity spacing <= 15 ms) oscillation bursts into 1 flash pair."""
     n = len(events)
     if n < 3:
         return list(events)
@@ -379,12 +376,7 @@ def build_flash_boolean_mask(
     safe_gap_ms: float,
     window_1s_ms: float,
 ) -> np.ndarray:
-    """Convert opposing transition events into a merged boolean frame mask.
-
-    Args:
-        spacing_stride: `2` for flash leading-edge spacing (`t_{m+2} - t_m < safe_gap_ms`),
-                        `1` for rapid scene transition spacing (`t_{m+1} - t_m < safe_gap_ms`).
-    """
+    """Convert opposing transition events into a merged boolean frame mask."""
     mask = np.zeros(total_frames, dtype=bool)
     if len(events) < min_transitions or total_frames == 0:
         return mask

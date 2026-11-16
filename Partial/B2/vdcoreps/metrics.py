@@ -1,4 +1,4 @@
-"""Four parallel continuous PSE risk metrics and pixel-level diagnostic tracker."""
+"""Four parallel continuous PSE risk metrics and pixel-level diagnostic tracker (`vdcoreps`)."""
 
 from __future__ import annotations
 
@@ -63,7 +63,6 @@ class PixelDiagnosticTracker:
             neg_hit = valid & (dl < 0.0) & (self._lum_pol >= 0)
             ev_bool = pos_hit | neg_hit
 
-            # Advance monotonic extrema even without polarity flip so reversals are accurate
             higher_same = (self._lum_pol == 1) & (lum > self._lum_anchor)
             lower_same = (self._lum_pol == -1) & (lum < self._lum_anchor)
             update_anchor = ev_bool | higher_same | lower_same
@@ -80,7 +79,6 @@ class PixelDiagnosticTracker:
         if len(self._ring) > self.w_1s:
             self._running_counts -= self._ring.popleft()
 
-        # Exact O(N) 75th-percentile integer transition count via bincount
         hist = torch.bincount(self._running_counts.reshape(-1), minlength=self.w_1s + 2)
         cdf = torch.cumsum(hist, dim=0)
         idx = int(torch.searchsorted(cdf, self._top25_rank).item())
@@ -139,7 +137,6 @@ def _build_ufm_biphasic_kernels(
         duration = min(0.28, max(5.0 / fps_w, 8.5 * tau2))
         n_taps = max(4, int(math.ceil(duration * fps_w)))
         t = np.arange(n_taps, dtype=np.float64) / fps_w
-        # Biphasic difference-of-gammas impulse response with exact zero DC sum
         h = (t / (tau1 * tau1)) * np.exp(-t / tau1) - (t / (tau2 * tau2)) * np.exp(-t / tau2)
         h -= np.mean(h)
         freqs = np.linspace(0.5, min(50.0, 0.49 * fps_w), 256)
@@ -172,7 +169,6 @@ def compute_vfm_weibull_series(
     kernels, log_std_nits = _build_ufm_biphasic_kernels(w_fps, s_std)
     kernel_norms = [max(float(np.linalg.norm(hk)), 1e-9) for hk in kernels]
 
-    # Eq. (3)-(5): Adapting normalized luminance (tau_L = 1.5 s) & Weber contrast
     tau_l = 1.5
     mu_l = 1.0 - math.exp(-1.0 / (tau_l * w_fps))
     l_sig = np.maximum(mean_y_rel.astype(np.float64), 0.5 / max(l_max_cd_m2, 1.0))
@@ -182,7 +178,6 @@ def compute_vfm_weibull_series(
         adapting[i] = mu_l * l_sig[i] + (1.0 - mu_l) * adapting[i - 1]
     contrast = (l_sig / np.maximum(adapting, 1e-6)) - 1.0
 
-    # Eq. (8): Gamma energy pooling kernel (kappa=2, lambda=0.15 s, alpha=2)
     kappa = 2.0
     lam = 0.15
     alpha = 2.0
@@ -190,7 +185,6 @@ def compute_vfm_weibull_series(
     t_e = np.arange(n_e, dtype=np.float64) / w_fps
     h_e = np.exp(-t_e / lam) * (lam ** (-kappa)) * (t_e ** (kappa - 1.0)) / math.gamma(kappa)
 
-    # Eq. (6), (7), (11)-(14): 5-filter causal convolution, energy pooling, & step-mask correlation
     e_bank = np.zeros((5, n_frames), dtype=np.float64)
     f_bank = np.zeros((5, n_frames), dtype=np.float64)
     c_sq = contrast * contrast
@@ -201,7 +195,6 @@ def compute_vfm_weibull_series(
         ek_sq = np.convolve(np.abs(rk) ** alpha, h_e, mode="full")[:n_frames]
         e_bank[k] = np.power(np.maximum(ek_sq, 0.0), 1.0 / alpha)
 
-        # Normalized cross-correlation with non-reversed kernel hk[::-1] in conv form (Eq. 13)
         raw_corr = np.convolve(contrast, hk[::-1], mode="full")[:n_frames]
         c_win_sq = np.convolve(c_sq, np.ones(nk, dtype=np.float64), mode="full")[:n_frames]
         c_norm = np.sqrt(np.maximum(c_win_sq, 0.0))
@@ -210,7 +203,6 @@ def compute_vfm_weibull_series(
         fk_sq = np.convolve(np.abs(n_corr) ** alpha, h_e, mode="full")[:n_frames]
         f_bank[k] = np.power(np.maximum(fk_sq, 0.0), 1.0 / alpha) * math.sqrt(24.0 / w_fps)
 
-    # Eq. (9): Linear interpolation over log10(adapting_nits) + size & frame-rate adjustment g
     log_adapt_nits = np.log10(np.clip(adapting * l_max_cd_m2, 0.2, 500.0))
     c_area = 0.263
     g_adj = ((s0 / s_std) ** (2.0 * c_area)) * (w_fps ** (-1.0 / alpha))
@@ -222,7 +214,6 @@ def compute_vfm_weibull_series(
         e_interp[i] = np.interp(la, log_std_nits, e_bank[:, i]) * g_adj
         f_interp[i] = np.interp(la, log_std_nits, f_bank[:, i])
 
-    # Eq. (10) & Step Masking (mu=33, xi=200, nu=3, delta=1.8)
     mu_w, xi_w, nu_w, delta_step = 33.0, 200.0, 3.0, 1.8
     active = (e_interp > mu_w) & (f_interp >= delta_step)
     z = np.where(active, (e_interp - mu_w) / xi_w, 0.0)
@@ -260,7 +251,6 @@ def compute_ppr_and_calibrated_series(
         q_cort = 100.0 * (1.0 - np.exp(-0.0574 * theta_stim))
         return np.clip(0.021 * q_cort - 0.1827, 0.0, 1.0)
 
-    # Candidate A: Epidemiological PPR (%)
     f_lum_hz = 0.5 * lum_counts_1s.astype(np.float64)
     p_freq_lum = np.interp(f_lum_hz, _PPR_FREQ_HZ, _PPR_FREQ_SENS)
     p_mod_lum = np.clip(
@@ -281,7 +271,6 @@ def compute_ppr_and_calibrated_series(
         100.0 * np.maximum(np.maximum(ppr_lum, ppr_red), ppr_pat), 0.0, 100.0
     ).astype(np.float32)
 
-    # Candidate B: Calibrated continuous index (50.0 exact boundary aligned with binary hazard)
     def _chan_ratios(
         mag: np.ndarray,
         mag_thr: float,

@@ -1,4 +1,4 @@
-"""Device selection, IEC 61966-2-1 sRGB linearization, luminance, and CIE 1976 u'v' conversion."""
+"""Device selection, IEC 61966-2-1 sRGB linearization, luminance, and CIE 1976 u'v' conversion (`vdcoreps`)."""
 
 from __future__ import annotations
 
@@ -57,7 +57,6 @@ class PhotometricConverter:
             t_bgr = bgr.to(self.device)
 
         if t_bgr.dtype == torch.uint8:
-            # BGR -> RGB while indexing the exact 256-entry IEC 61966-2-1 LUT
             t_rgb_u8 = t_bgr.flip(-1).long()
             rgb_lin = self._srgb_lut[t_rgb_u8]
         else:

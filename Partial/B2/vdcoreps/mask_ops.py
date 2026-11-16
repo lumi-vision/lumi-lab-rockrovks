@@ -19,20 +19,17 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from vdcorefs.config import (
+from .config import (
     LABEL_RED_EXTENDED,
     LABEL_RED_FLASH,
     PSEConfig,
-    ViewingGeometry,
-)
-from vdcorefs.photometry import resolve_device
-from vdcorefs.pipeline import mask_to_spans
-
-from .config import (
-     PartialMaskConfig,
+    PartialMaskConfig,
     PartialTemporalScheduleMode,
     PartialVideoAnalysisResult,
+    ViewingGeometry,
+    mask_to_spans,
 )
+from .photometry import resolve_device
 
 # Exact IEC 61966-2-1 8-bit sRGB <-> linear light lookup tables for Formula A partial dimming
 _SRGB_U8_NORM = np.arange(256, dtype=np.float64) / 255.0

@@ -31,8 +31,8 @@ def _build_cli_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--temporal-window-sec",
         type=float,
-        default=0.16,
-        help="Sliding temporal max-union half-window in seconds (default: 0.16)",
+        default=0.25,
+        help="Sliding temporal max-union half-window in seconds (default: 0.25)",
     )
     parser.add_argument(
         "--temporal-fade-sec",
@@ -43,8 +43,8 @@ def _build_cli_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--feather-deg",
         type=float,
-        default=0.40,
-        help="Outward spatial feathering width in visual angle degrees (default: 0.40)",
+        default=1.75,
+        help="Outward spatial feathering width in visual angle degrees (default: 1.75)",
     )
     return parser
 
